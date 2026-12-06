@@ -16,7 +16,7 @@ export function buildReceiptDocument(progress, rows, billing, discount) {
     ? `${IMAGES_BASE_URL.replace(/\/+$/, '')}/${String(logo).replace(/^\/+/, '')}`
     : '';
   const html = buildAdmissionPrintDocument(progress, { template, rowCount, pages, type: 'comprobante', logoUrl });
-  return { html, lastNumber: lastNumber + pages.length };
+  return { html, pages, lastNumber: lastNumber + pages.length };
 }
 
 export default function printAdmissionReceipt(html) {

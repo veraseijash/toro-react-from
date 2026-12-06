@@ -104,3 +104,13 @@ export const createInvoiceitems = async (invoiceItemData) => {
   const response = await api.post('/invoiceitems/', invoiceItemData);
   return response.data;
 }
+
+export const createVoucher = async (voucherData) => {
+  const response = await api.post('/voucher/', voucherData);
+  return response.data;
+}
+
+export const createVoucherItems = async (voucherItemsData) => {
+  const response = await api.post('/voucheritems/', voucherItemsData);
+  return response.data;
+}

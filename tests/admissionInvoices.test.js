@@ -45,6 +45,7 @@ test('invoice retry preserves saved invoices/items and finally updates patient i
   const calls = [];
   const progress = {
     patientId: 42, positioned: true, exams: [{}, {}], nextExam: 0,
+    documentDate: new Date('2026-11-14T12:00:00Z'),
     invoices: build(2, 1),
   };
   let examId = 100;
@@ -69,5 +70,5 @@ test('invoice retry preserves saved invoices/items and finally updates patient i
   const items = calls.filter(([step]) => step === 'item');
   assert.deepEqual(items.map(([, item]) => item.id_exams), [101, 102]);
   assert.deepEqual(items.map(([, item]) => item.id_invoice), [201, 202]);
-  assert.deepEqual(calls.at(-1), ['patient', 42, { invoice: '135, 136' }]);
+  assert.deepEqual(calls.at(-1), ['patient', 42, { invoice: '135, 136', invoice_date: progress.documentDate }]);
 });

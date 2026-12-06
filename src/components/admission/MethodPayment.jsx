@@ -37,9 +37,10 @@ export default function MethodPayment({ totals, disabled = false, onPaymentsChan
 
   const selectedPayment = paymentMethods.find((method) => String(method.id) === selectedPaymentId);
   const onlyDollars = selectedPayment?.only_dollars === true || Number(selectedPayment?.only_dollars) === 1;
-  const convertedAmount = Number(received) / Number(dollar?.value);
+  const exchangeRate = Number(dollar?.value);
+  const convertedAmount = Number(received) * exchangeRate;
   const paymentAmount = received === '' ? '' : onlyDollars
-    ? (Number(dollar?.value) > 0 && Number.isFinite(convertedAmount) ? Math.round(convertedAmount) : '')
+    ? (exchangeRate > 0 && Number.isFinite(convertedAmount) ? Math.round(convertedAmount * 100) / 100 : '')
     : received;
   const dollarDate = dollar?.date
     ? (dollar.date instanceof Date ? dollar.date.toISOString() : String(dollar.date)).slice(0, 10).split('-').reverse().join('/')

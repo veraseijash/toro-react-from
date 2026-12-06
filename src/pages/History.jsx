@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import List from '../components/patients/List';
 import Examen from '../components/patients/Examen';
 import ReportPatient from '../components/patients/ReportPatient';
-import { getPatientsDateOrder } from '../services/patientsService';
+import { getPatientsDateOrder, updatePatient } from '../services/patientsService';
 import { getUserById } from '../services/userService';
+
+const OBSERVATION_MAX_LENGTH = 100;
 
 const formatDeliveryDate = (value) => {
   if (!value) return '';
@@ -62,6 +64,7 @@ function History() {
   )) ?? null;
   const [selectedExam, setSelectedExam] = useState(null);
   const [isObservationOpen, setIsObservationOpen] = useState(false);
+  const [observationEdits, setObservationEdits] = useState({});
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [reportPatientId, setReportPatientId] = useState(null);
   const [cancellationUserName, setCancellationUserName] = useState('');
@@ -168,11 +171,14 @@ function History() {
       }
     };
 
-    document.addEventListener('mousedown', closeObservation);
-    return () => document.removeEventListener('mousedown', closeObservation);
+    document.addEventListener('click', closeObservation);
+    return () => document.removeEventListener('click', closeObservation);
   }, [isObservationOpen]);
 
-  const hasObservation = Boolean(String(selectedPatient?.observation ?? '').trim());
+  const savedObservation = String(selectedPatient?.observation ?? '');
+  const observationEdit = observationEdits[selectedPatientId];
+  const observationValue = observationEdit?.value ?? savedObservation;
+  const hasObservation = Boolean(savedObservation.trim());
   const isSelectedPatientCanceled = selectedPatient?.canceled === true
     || Number(selectedPatient?.canceled) === 1;
 
@@ -190,7 +196,7 @@ function History() {
     }
   };
 
-  const handlePatientAnnulled = (patientId, updatedPatient) => {
+  const handlePatientUpdated = (patientId, updatedPatient) => {
     setPatients((currentPatients) => currentPatients.map((patient) => {
       const currentPatientId = patient.id ?? patient.patient_id ?? patient.patientId;
       return String(currentPatientId) === String(patientId)
@@ -198,6 +204,28 @@ function History() {
         : patient;
     }));
 
+  };
+
+  const setObservationEdit = (patientId, edit) => {
+    setObservationEdits((current) => ({ ...current, [patientId]: edit }));
+  };
+
+  const saveObservation = async (observation) => {
+    const patientId = selectedPatientId;
+    if (patientId == null || observationEdit?.saving || observation === savedObservation) return;
+
+    setObservationEdit(patientId, { value: observation, saving: true });
+    try {
+      const response = await updatePatient(patientId, { observation });
+      if (response?.success === false || response?.ok === false || response?.error) {
+        throw new Error('El servicio rechazó la actualización de la observación.');
+      }
+      handlePatientUpdated(patientId, { observation });
+      setObservationEdit(patientId, undefined);
+    } catch (error) {
+      console.error('No fue posible guardar la observación:', error);
+      setObservationEdit(patientId, { value: observation, error: 'No se pudo guardar la observación.' });
+    }
   };
 
   return (
@@ -224,7 +252,7 @@ function History() {
               onSelectExam={handleSelectExam}
               onClearExam={() => setSelectedExam(null)}
               onPrintResults={setReportPatientId}
-              onPatientAnnulled={handlePatientAnnulled}
+              onPatientAnnulled={handlePatientUpdated}
               selectedPatientId={selectedPatientId}
             />
           )}
@@ -289,8 +317,7 @@ function History() {
                     <button
                       type="button"
                       className={`patient-observation-button ${hasObservation ? 'text-warning' : 'text-gray-500'}`}
-                      disabled={!hasObservation}
-                      aria-expanded={hasObservation ? isObservationOpen : false}
+                      aria-expanded={isObservationOpen}
                       aria-controls="patient-observation-card"
                       onClick={() => setIsObservationOpen((isOpen) => !isOpen)}
                     >
@@ -298,15 +325,29 @@ function History() {
                         className={`ico ico-commenting-o patient-observation-icon${hasObservation ? '' : ' no-observation'}`}
                         aria-hidden="true"
                       />
-                      <span className={hasObservation ? '' : 'patient-observation-label-empty'}>
-                        Observaciones
-                      </span>
+                      <span>Observaciones</span>
                     </button>
-                    {hasObservation && isObservationOpen && (
+                    {observationEdit?.error && (
+                      <small className="text-danger" role="alert">{observationEdit.error}</small>
+                    )}
+                    {isObservationOpen && (
                       <article className="card patient-observation-card" id="patient-observation-card">
                         <div className="card-body patient-observation-body">
-                          <h2 className="patient-observation-title">Observación</h2>
-                          <p className="patient-observation-text">{selectedPatient.observation}</p>
+                          <h2 className="patient-observation-title" id="patient-observation-title">Observación</h2>
+                          <textarea
+                            className="form-control patient-observation-text"
+                            rows={3}
+                            maxLength={OBSERVATION_MAX_LENGTH}
+                            aria-labelledby="patient-observation-title"
+                            aria-describedby="patient-observation-counter"
+                            value={observationValue}
+                            readOnly={Boolean(observationEdit?.saving)}
+                            onChange={(event) => setObservationEdit(selectedPatientId, { value: event.target.value })}
+                            onBlur={(event) => saveObservation(event.target.value)}
+                          />
+                          <small id="patient-observation-counter" className="d-block mt-1 text-end text-secondary">
+                            {observationValue.length} / {OBSERVATION_MAX_LENGTH}
+                          </small>
                         </div>
                       </article>
                     )}
@@ -339,7 +380,13 @@ function History() {
                     </span>
                   </div>
                   <div className="patient-summary-row">
-                    <span><strong>Factura: #</strong> {selectedPatient.invoice}</span>
+                    {selectedPatient.invoice != null ? (
+                      <span><strong>Factura: #</strong> {selectedPatient.invoice}</span>
+                    ) : selectedPatient.voucher != null ? (
+                      <span><strong>Comprobante: #</strong> {selectedPatient.voucher}</span>
+                    ) : (
+                      <span className="text-danger">Sin facturar</span>
+                    )}
                   </div>
                   <div className="patient-summary-row">
                     <span><strong>Total:</strong> {formatAmount(selectedPatient.total)}</span>

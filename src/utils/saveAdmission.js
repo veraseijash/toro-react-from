@@ -28,7 +28,7 @@ export default async function saveAdmission(progress, services) {
   }
   while (progress.nextExam < progress.exams.length) {
     const response = checkAdmissionResponse(await services.createExam({ ...progress.exams[progress.nextExam], patientsId: progress.patientId }));
-    if (progress.invoices?.length) {
+    if (progress.invoices?.length || progress.vouchers?.length) {
       const data = response?.exam ?? response?.data ?? response;
       const id = Number(data?.id ?? data?.examId);
       if (!Number.isSafeInteger(id) || id <= 0) throw new Error('El servicio no devolvió el ID del examen creado.');
@@ -81,8 +81,36 @@ export default async function saveAdmission(progress, services) {
   if (progress.invoices?.length && !progress.patientInvoicesUpdated) {
     checkAdmissionResponse(await services.updatePatient(progress.patientId, {
       invoice: progress.invoices.map((invoice) => invoice.data.no_invoice).join(', '),
+      invoice_date: progress.documentDate,
     }));
     progress.patientInvoicesUpdated = true;
+  }
+  for (const voucher of progress.vouchers ?? []) {
+    if (voucher.id == null) {
+      const response = checkAdmissionResponse(await services.createVoucher({ ...voucher.data, id_patients: progress.patientId }));
+      const data = response?.voucher ?? response?.data ?? response;
+      const id = Number(data?.id ?? data?.voucherId ?? response?.voucherId);
+      if (!Number.isSafeInteger(id) || id <= 0) throw new Error('El servicio no devolvió el ID del comprobante creado.');
+      voucher.id = id;
+    }
+    if (!voucher.counterUpdated) {
+      checkAdmissionResponse(await services.updateLaboratory(1, { voucher_number: voucher.data.no_voucher }));
+      voucher.counterUpdated = true;
+    }
+    while (voucher.nextItem < voucher.items.length) {
+      const { examIndex, ...item } = voucher.items[voucher.nextItem];
+      checkAdmissionResponse(await services.createVoucherItems({
+        ...item, id_voucher: voucher.id, id_exams: progress.examIds[examIndex],
+      }));
+      voucher.nextItem += 1;
+    }
+  }
+  if (progress.vouchers?.length && !progress.patientVouchersUpdated) {
+    checkAdmissionResponse(await services.updatePatient(progress.patientId, {
+      voucher: progress.vouchers.map((voucher) => voucher.data.no_voucher).join(', '),
+      voucher_date: progress.documentDate,
+    }));
+    progress.patientVouchersUpdated = true;
   }
   return progress.patientId;
 }

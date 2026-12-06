@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getClient, getLaboratory, createPatient, getPatientsTotalByDate, updatePatient, createExam, createWaypay, createWaypayitems, createInvoice, createInvoiceitems } from '../services/admissionService';
+import { getClient, getLaboratory, createPatient, getPatientsTotalByDate, updatePatient, createExam, createWaypay, createWaypayitems, createInvoice, createInvoiceitems, createVoucher, createVoucherItems } from '../services/admissionService';
 import { updateLaboratory } from '../services/laboratoryService';
 import buildAdmissionInvoices from '../utils/buildAdmissionInvoices';
 import printAdmissionInvoices, { buildInvoiceDocument } from '../utils/printAdmissionInvoices';
@@ -74,7 +74,7 @@ function AdmissionForm({ onReset }) {
         }
         const registration = {
           invoices, laboratory,
-          date, patientId: null, positioned: false, nextExam: 0,
+          date, documentDate: now, patientId: null, positioned: false, nextExam: 0,
           wayPayId: null, nextPayment: 0,
           wayPay: Number(clientId) === 1 ? {
             id_users: Number(session.user.id), id_client: Number(clientId),
@@ -118,11 +118,32 @@ function AdmissionForm({ onReset }) {
         registration.invoiceHtml = invoices.length ? buildInvoiceDocument(registration) : null;
         if (options.receiptType === 'receipt') {
           registration.receipt = buildReceiptDocument(registration, totals.selectedRows, options.billing, totals.discount);
+          const lastVoucherNumber = Number(laboratory.voucher_number);
+          if (laboratory.voucher_number == null || laboratory.voucher_number === '' ||
+              !Number.isSafeInteger(lastVoucherNumber) || lastVoucherNumber < 0 ||
+              !Number.isSafeInteger(lastVoucherNumber + registration.receipt.pages.length)) {
+            throw new Error('Configura un correlativo válido en voucher_number para el laboratorio.');
+          }
+          registration.vouchers = registration.receipt.pages.map(({ data, items }, index) => {
+            const { no_invoice: _printedReceiptNumber, ...totalsAndBilling } = data;
+            return {
+              data: {
+                ...totalsAndBilling,
+                no_voucher: lastVoucherNumber + index + 1, date: now, document_type: 'Comprobante',
+                id_users: Number(session.user.id), id_client: Number(clientId),
+                deleted: false, foot_payments: registration.paymentItems,
+              },
+              items,
+              id: null,
+              nextItem: 0,
+              counterUpdated: false,
+            };
+          });
         }
         registrationRef.current = registration;
       }
       const progress = registrationRef.current;
-      const services = { createPatient, getPatientsTotalByDate, updatePatient, createExam, createWaypay, createWaypayitems, createInvoice, createInvoiceitems, updateLaboratory };
+      const services = { createPatient, getPatientsTotalByDate, updatePatient, createExam, createWaypay, createWaypayitems, createInvoice, createInvoiceitems, createVoucher, createVoucherItems, updateLaboratory };
       const tracedServices = Object.fromEntries(Object.entries(services).map(([name, service]) => [name, async (...args) => {
         try {
           const response = checkAdmissionResponse(await service(...args));

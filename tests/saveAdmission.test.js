@@ -140,3 +140,51 @@ test('rejected patient response stops subsequent operations', async () => {
   await assert.rejects(saveAdmission(makeProgress(), services), /Datos inválidos/);
   assert.deepEqual(calls, []);
 });
+
+test('voucher items use saved exam IDs and resume after a failed item', async () => {
+  const progress = makeProgress();
+  progress.documentDate = new Date('2026-11-14T12:00:00Z');
+  const items = [
+    { examIndex: 0, quantity: 1, description: 'Examen A', amount: 20, total: 20 },
+    { examIndex: 1, quantity: 2, description: 'Examen B', amount: 30, total: 60 },
+  ];
+  progress.vouchers = [
+    { data: { no_voucher: 12 }, items, nextItem: 0 },
+    { data: { no_voucher: 13 }, items: [items[0]], nextItem: 0 },
+  ];
+  const headers = [];
+  const counterUpdates = [];
+  const savedItems = [];
+  const patientUpdates = [];
+  const services = {
+    ...makeServices([]),
+    createExam: async ({ examlistsId }) => ({ exam: { id: 100 + examlistsId } }),
+    createVoucher: async (data) => { headers.push(data); return { voucher: { id: 50 + headers.length } }; },
+    updatePatient: async (id, data) => { patientUpdates.push([id, data]); return {}; },
+    updateLaboratory: async (id, data) => { counterUpdates.push([id, data]); return {}; },
+    createVoucherItems: async (data) => {
+      if (data.id_exams === 107 && savedItems.length === 1) {
+        savedItems.push(null);
+        return { success: false, message: 'Ítem rechazado' };
+      }
+      savedItems.push(data);
+      return {};
+    },
+  };
+  await assert.rejects(saveAdmission(progress, services), /Ítem rechazado/);
+  assert.deepEqual(patientUpdates, [[42, { patient_position: 8 }]]);
+  await saveAdmission(progress, services);
+  await saveAdmission(progress, services);
+  assert.deepEqual(headers, [{ no_voucher: 12, id_patients: 42 }, { no_voucher: 13, id_patients: 42 }]);
+  assert.deepEqual(counterUpdates, [[1, { voucher_number: 12 }], [1, { voucher_number: 13 }]]);
+  assert.deepEqual(patientUpdates, [
+    [42, { patient_position: 8 }],
+    [42, { voucher: '12, 13', voucher_date: progress.documentDate }],
+  ]);
+  assert.deepEqual(savedItems, [
+    { id_voucher: 51, id_exams: 103, quantity: 1, description: 'Examen A', amount: 20, total: 20 },
+    null,
+    { id_voucher: 51, id_exams: 107, quantity: 2, description: 'Examen B', amount: 30, total: 60 },
+    { id_voucher: 52, id_exams: 103, quantity: 1, description: 'Examen A', amount: 20, total: 20 },
+  ]);
+});
