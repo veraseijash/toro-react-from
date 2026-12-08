@@ -8,7 +8,8 @@ import maleAvatar from '../../assets/images/patient-male.svg';
 import useAuth from '../../context/useAuth';
 import { hasPermission } from '../../utils/permissions';
 import { getUserSession } from '../../services/userService';
-import { updatePatient } from '../../services/patientsService';
+import { getPaitentVoucher, updatePatient } from '../../services/patientsService';
+import { checkAdmissionResponse } from '../../utils/saveAdmission';
 
 const formatAdmissionTime = (admissionTime) => {
   if (!admissionTime) return '';
@@ -408,7 +409,25 @@ function List({
                       Imprimir resultados
                     </button></li>
                     <li><button type="button" className="dropdown-item">Imprimir comprobante</button></li>
-                    <li><button type="button" className="dropdown-item">Imprimir toma de muestra</button></li>
+                    <li><button
+                      type="button"
+                      className="dropdown-item"
+                      disabled={patientId == null}
+                      onClick={async () => {
+                        setOpenActionsId(null);
+                        try {
+                          checkAdmissionResponse(await getPaitentVoucher(patientId));
+                        } catch (error) {
+                          console.log('Error al tratar de imprimir toma de muestra', error?.response?.data ?? error);
+                          toast.error('Problemas al tratar de Imprimir toma de muestra', {
+                            autoClose: false,
+                            closeButton: true,
+                            closeOnClick: false,
+                            draggable: false,
+                          });
+                        }
+                      }}
+                    >Imprimir toma de muestra</button></li>
                     <li><hr className="dropdown-divider" /></li>
                     <li><button type="button" className="dropdown-item">Factura</button></li>
                     <li><button type="button" className="dropdown-item">Crear PDF</button></li>

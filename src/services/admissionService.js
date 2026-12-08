@@ -114,3 +114,8 @@ export const createVoucherItems = async (voucherItemsData) => {
   const response = await api.post('/voucheritems/', voucherItemsData);
   return response.data;
 }
+
+export const getPaitentVoucher = async (patientId) => {
+  const response = await api.get(`/patients/voucher/${patientId}`);
+  return response.data;
+}

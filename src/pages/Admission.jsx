@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { getClient, getLaboratory, createPatient, getPatientsTotalByDate, updatePatient, createExam, createWaypay, createWaypayitems, createInvoice, createInvoiceitems, createVoucher, createVoucherItems } from '../services/admissionService';
+import { toast } from 'react-toastify';
+import { getClient, getLaboratory, createPatient, getPatientsTotalByDate, updatePatient, createExam, createWaypay, createWaypayitems, createInvoice, createInvoiceitems, createVoucher, createVoucherItems, getPaitentVoucher } from '../services/admissionService';
 import { updateLaboratory } from '../services/laboratoryService';
 import buildAdmissionInvoices from '../utils/buildAdmissionInvoices';
 import printAdmissionInvoices, { buildInvoiceDocument } from '../utils/printAdmissionInvoices';
@@ -73,7 +74,7 @@ function AdmissionForm({ onReset }) {
           invoices = buildAdmissionInvoices(totals.selectedRows, laboratory, options.billing, session.user.id, clientId, totals.discount);
         }
         const registration = {
-          invoices, laboratory,
+          invoices, laboratory, printSample: options.printSample,
           date, documentDate: now, patientId: null, positioned: false, nextExam: 0,
           wayPayId: null, nextPayment: 0,
           wayPay: Number(clientId) === 1 ? {
@@ -162,6 +163,20 @@ function AdmissionForm({ onReset }) {
         progress.receipt.counterUpdated = true;
       }
       if (!progress.printed) {
+        if (progress.printSample && !progress.sampleVoucherRequested) {
+          try {
+            checkAdmissionResponse(await getPaitentVoucher(progress.patientId));
+            progress.sampleVoucherRequested = true;
+          } catch (error) {
+            console.log('Error al tratar de imprimir toma de muestra', error?.response?.data ?? error);
+            toast.error('Problemas al tratar de Imprimir toma de muestra', {
+              autoClose: false,
+              closeButton: true,
+              closeOnClick: false,
+              draggable: false,
+            });
+          }
+        }
         if (progress.receipt) await printAdmissionReceipt(progress.receipt.html);
         else if (progress.invoiceHtml) await printAdmissionInvoices(progress.invoiceHtml);
         progress.printed = true;

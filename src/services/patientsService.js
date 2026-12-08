@@ -46,3 +46,8 @@ export const getClients = async () => {
   const response = await api.get('/client/');
   return response.data;
 }
+
+export const getPaitentVoucher = async (patientId) => {
+  const response = await api.get(`/patients/voucher/${patientId}`);
+  return response.data;
+}
