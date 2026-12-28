@@ -7,7 +7,7 @@ import femaleAvatar from '../../assets/images/patient-female.svg';
 import maleAvatar from '../../assets/images/patient-male.svg';
 import useAuth from '../../context/useAuth';
 import { hasPermission } from '../../utils/permissions';
-import { getUserSession } from '../../services/userService';
+import { getUserById, getUserSession } from '../../services/userService';
 import { getPaitentVoucher, updatePatient } from '../../services/patientsService';
 import { checkAdmissionResponse } from '../../utils/saveAdmission';
 
@@ -36,6 +36,7 @@ const getExamStatusClass = (exam) => {
 
 function List({
   patients = [],
+  showActions = true,
   onSelectPatient,
   onSelectExam,
   onClearExam,
@@ -48,6 +49,8 @@ function List({
   const annulDialogRef = useRef(null);
   const annullingRef = useRef(false);
   const actionsMenuRef = useRef(null);
+  const examsMenuRef = useRef(null);
+  const approverNames = useRef(new Map());
   const [openExamsId, setOpenExamsId] = useState(null);
   const [examsMenuPosition, setExamsMenuPosition] = useState(null);
   const [openActionsId, setOpenActionsId] = useState(null);
@@ -195,6 +198,43 @@ function List({
   }, [patients]);
 
   useEffect(() => {
+    const menu = examsMenuRef.current;
+    if (!menu) return;
+
+    const names = approverNames.current;
+    const tooltips = [];
+    let active = true;
+    menu.querySelectorAll('[data-approver-id]').forEach((item) => {
+      const id = item.dataset.approverId;
+      if (!names.has(id)) {
+        names.set(id, getUserById(id).then((response) => {
+          const user = response?.user ?? response?.data ?? response;
+          return user?.name;
+        }).catch(() => {
+          names.delete(id);
+          return null;
+        }));
+      }
+      names.get(id).then((name) => {
+        if (!active) return;
+        const tooltip = new Tooltip(item, {
+          title: name ? `Aprobado por: ${name}` : 'Nombre del aprobador no disponible',
+          container: 'body',
+          placement: 'right',
+          animation: false,
+        });
+        tooltips.push(tooltip);
+        if (item.matches(':hover, :focus')) tooltip.show();
+      });
+    });
+
+    return () => {
+      active = false;
+      tooltips.forEach((tooltip) => tooltip.dispose());
+    };
+  }, [openExamsId, patients]);
+
+  useEffect(() => {
     const closeExamsMenu = (event) => {
       if (!event.target.closest('.patient-exams-dropdown, .patient-exams-menu')) {
         setOpenExamsId(null);
@@ -317,6 +357,7 @@ function List({
                     </button>
                     {isExamsOpen && examsMenuPosition && createPortal(
                       <ul
+                        ref={examsMenuRef}
                         className="dropdown-menu dropdown-menu-end patient-exams-menu show"
                         style={{
                           position: 'fixed',
@@ -330,6 +371,7 @@ function List({
                           <li
                             className={`patient-exam-item${isCanceled ? ' patient-exam-item-disabled' : ''}`}
                             key={exam.id ?? `${exam.description}-${examIndex}`}
+                            data-approver-id={Number(exam.approved_id) > 0 ? exam.approved_id : undefined}
                             aria-disabled={isCanceled}
                             onClick={() => {
                               if (isCanceled) return;
@@ -354,7 +396,7 @@ function List({
                 </div>
               </div>
 
-              {!isCanceled && <div
+              {showActions && !isCanceled && <div
                 className="patient-card-actions"
                 onClick={(event) => event.stopPropagation()}
                 onKeyDown={(event) => event.stopPropagation()}

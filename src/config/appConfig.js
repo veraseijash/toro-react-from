@@ -19,6 +19,12 @@ export const MENU_ITEMS = [
         permission: '',
         collapseOnClick: true,
       },
+      {
+        to: '/routine/approve',
+        label: 'Aprobar resultados',
+        permission: 'routine-approve',
+        collapseOnClick: true,
+      },
     ],
   },
   {

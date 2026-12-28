@@ -27,6 +27,11 @@ export const getExam = async (id) => {
   return response.data;
 };
 
+export const getPatientsDateResult = async (admission) => {
+  const response = await api.get(`/patients/dateresult/${admission}/`);
+  return response.data;
+};
+
 export const updateExam = async (id, data) => {
   const response = await api.patch(`/exams/${id}/`, data);
   return response.data;

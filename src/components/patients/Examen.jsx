@@ -372,7 +372,7 @@ const createResultHTML = (source) => {
     .trim();
 };
 
-function Examen({ examId, processedId: selectedProcessedId, onRegistered }) {
+function Examen({ examId, processedId: selectedProcessedId, onRegistered, resultsOnly = false, onResultLoaded }) {
   const { session } = useAuth();
   const [exam, setExam] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -412,13 +412,21 @@ function Examen({ examId, processedId: selectedProcessedId, onRegistered }) {
     return undefined;
   }, [examId]);
 
+  useEffect(() => {
+    if (!onResultLoaded || !exam) return;
+    const result = findDeepValue(exam, 'result');
+    if (typeof result === 'string' && result.trim()) {
+      onResultLoaded(examId, result, findDeepValue(exam, 'approved_id'));
+    }
+  }, [exam, examId, onResultLoaded]);
+
   if (examId == null) return null;
 
   const rows = getRows(exam);
   const responseProcessedId = findDeepValue(exam, 'processed_id');
   const processedId = responseProcessedId ?? selectedProcessedId;
   const formatVue = findDeepValue(exam, 'format_vue');
-  const pendingFormat = Number(processedId) === 0
+  const pendingFormat = !resultsOnly && Number(processedId) === 0
     ? parseFormat(formatVue)
     : null;
   const result = findDeepValue(exam, 'result');
@@ -476,6 +484,29 @@ function Examen({ examId, processedId: selectedProcessedId, onRegistered }) {
     }
   };
 
+  const content = (
+    <>
+      {isLoading && <p className="patient-exam-card-message">Cargando examen...</p>}
+      {!isLoading && pendingFormat && <FormatVue format={pendingFormat} />}
+      {!isLoading && !pendingFormat && hasResult && (
+        <div dangerouslySetInnerHTML={{ __html: result }} />
+      )}
+      {!isLoading && !pendingFormat && !hasResult && rows.map((row) => (
+        <div className="patient-exam-card-row" key={row.id}>
+          <span>{row.description}</span>
+          <span>{row.reference}</span>
+        </div>
+      ))}
+      {!isLoading && !pendingFormat && !hasResult && rows.length === 0 && (
+        <p className="patient-exam-card-message">No hay información para este examen.</p>
+      )}
+    </>
+  );
+
+  if (resultsOnly) {
+    return hasResult ? <div dangerouslySetInnerHTML={{ __html: result }} /> : null;
+  }
+
   return (
     <article className="card card-white patient-exam-card" aria-busy={isLoading}>
       <div className="card-header patient-exam-card-header">
@@ -483,20 +514,7 @@ function Examen({ examId, processedId: selectedProcessedId, onRegistered }) {
         <span>VALOR DE REFERENCIA</span>
       </div>
       <div className="card-body patient-exam-card-body" ref={formatRef}>
-        {isLoading && <p className="patient-exam-card-message">Cargando examen...</p>}
-        {!isLoading && pendingFormat && <FormatVue format={pendingFormat} />}
-        {!isLoading && !pendingFormat && hasResult && (
-          <div dangerouslySetInnerHTML={{ __html: result }} />
-        )}
-        {!isLoading && !pendingFormat && !hasResult && rows.map((row) => (
-          <div className="patient-exam-card-row" key={row.id}>
-            <span>{row.description}</span>
-            <span>{row.reference}</span>
-          </div>
-        ))}
-        {!isLoading && !pendingFormat && rows.length === 0 && (
-          <p className="patient-exam-card-message">No hay información para este examen.</p>
-        )}
+        {content}
       </div>
       <div className="card-footer patient-exam-card-footer">
         {pendingFormat && (

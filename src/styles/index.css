@@ -237,13 +237,13 @@ body {
 
 .sidebar {
   --sidebar-accent: var(--ui-accent);
+  --sidebar-padding: 20px;
   position: fixed;
   inset: 0 auto 0 0;
   z-index: 1040;
   display: flex;
   width: 280px;
-  min-height: 100vh;
-  padding: 28px 20px 20px;
+  padding: 28px var(--sidebar-padding) 20px;
   flex-direction: column;
   color: var(--sidebar-text);
   transition: width 0.65s ease-in-out, padding 0.65s ease-in-out;
@@ -357,8 +357,23 @@ body {
 
 .sidebar-nav {
   display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-inline: calc(-1 * var(--sidebar-padding));
+  padding: 0 var(--sidebar-padding) 12px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
   flex-direction: column;
   gap: 7px;
+}
+
+.sidebar-nav > *,
+.sidebar > .sidebar-brand,
+.sidebar-section-title,
+.sidebar-profile {
+  flex-shrink: 0;
 }
 
 .sidebar-link {
@@ -708,15 +723,13 @@ body {
 
 @media (min-width: 768px) {
   .sidebar.sidebar-collapsed {
+    --sidebar-padding: 10px;
     width: 76px;
-    padding-right: 10px;
-    padding-left: 10px;
   }
 
   .sidebar.sidebar-collapsed.sidebar-hover-open {
+    --sidebar-padding: 20px;
     width: 280px;
-    padding-right: 20px;
-    padding-left: 20px;
   }
 
   .sidebar-collapsed .sidebar-collapse-button {
@@ -928,7 +941,7 @@ body {
 .patient-summary-card,
 .patient-detail-status {
   width: 100%;
-  margin-top: 1.25rem;
+  margin-top: 0;
 }
 .patient-summary-card {
   border-color: #bfb4f2 !important;
@@ -1945,7 +1958,7 @@ body {
     -1px -1px 1px rgba(255, 255, 255, 0.38),
     1px 1px 1px rgba(0, 0, 0, 0.72),
     2px 2px 3px rgba(0, 0, 0, 0.38);
-  right: 0;
+  right: -32px;
   color: var(--ui-muted);
 }
 

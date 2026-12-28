@@ -8,6 +8,7 @@ import Content from './pages/Content';
 import About from './pages/About';
 import Admission from './pages/Admission';
 import Worksheet from './pages/Worksheet';
+import Approve from './pages/Approve';
 import History from './pages/History';
 import CashClosing from './pages/CashClosing';
 import FluirConsultation from './pages/FluirConsultation';
@@ -46,6 +47,9 @@ function App() {
             <Route path="/routine/worksheet" element={<Worksheet />} />
             <Route element={<PermissionRoute permission="routine-admission" />}>
               <Route path="/routine/admission" element={<Admission />} />
+            </Route>
+            <Route element={<PermissionRoute permission="routine-approve" />}>
+              <Route path="/routine/approve" element={<Approve />} />
             </Route>
             <Route element={<PermissionRoute permission="flow-cash" />}>
               <Route path="/flow/cash" element={<CashClosing />} />

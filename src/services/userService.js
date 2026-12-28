@@ -35,6 +35,16 @@ export const getUserById = async (id) => {
   return response.data;
 };
 
+export const verifySignature = async (id, signature) => {
+  const response = await api.post(`/users/verifypassword/${id}`, { passwordSignature: signature });
+  return response.data;
+};
+
+export const getVisibleUsersWithSignature = async () => {
+  const response = await api.get(`/users/visible-with-signature/`);
+  return response.data;
+};
+
 export const getUsersWithPatientsByDate = async (date) => {
   const response = await api.get(`/users/patients/${date}/`);
   return response.data;
