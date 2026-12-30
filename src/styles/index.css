@@ -1090,7 +1090,7 @@ body {
   border-color: #86b7fe;
   background: #fff;
   outline: 0;
-  box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+  box-shadow: none;
 }
 
 @media (max-width: 767.98px) {
@@ -1238,6 +1238,15 @@ body {
   grid-template-columns: 36px minmax(0, 1fr) 24px;
   align-items: start;
   gap: 0.9rem;
+}
+
+.patient-card-checkbox {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  cursor: pointer;
 }
 
 .patient-avatar-wrap {
@@ -2767,7 +2776,7 @@ body {
   color: var(--ui-text);
   background: #fff;
   border-color: var(--ui-accent);
-  box-shadow: var(--ui-focus);
+  box-shadow: none;
 }
 
 .form-control:disabled,

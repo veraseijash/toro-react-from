@@ -1,0 +1,51 @@
+.routine-special-tests .special-period {
+  width: min(100%, 16rem);
+}
+
+.routine-special-tests .special-lab {
+  flex: 1 1 14rem;
+  min-width: 0;
+  max-width: 24rem;
+}
+
+.special-results .btn.rounded-circle {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+.special-results td:last-child {
+  max-width: 18rem;
+  overflow-wrap: anywhere;
+}
+
+@media screen {
+  .special-results {
+    max-height: calc(100dvh - 12rem);
+    overflow: auto;
+  }
+
+  .special-results thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+}
+
+@media print {
+  .special-results {
+    overflow: visible;
+    font-size: 9pt;
+  }
+
+  .special-results tbody {
+    break-inside: avoid;
+  }
+
+  .routine-special-tests,
+  .routine-special-tests * {
+    visibility: visible;
+  }
+}

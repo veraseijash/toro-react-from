@@ -9,6 +9,7 @@ import useAuth from '../../context/useAuth';
 import { hasPermission } from '../../utils/permissions';
 import { getUserById, getUserSession } from '../../services/userService';
 import { getPaitentVoucher, updatePatient } from '../../services/patientsService';
+import EmailStatusIcon from './EmailStatusIcon';
 import { checkAdmissionResponse } from '../../utils/saveAdmission';
 
 const formatAdmissionTime = (admissionTime) => {
@@ -37,6 +38,10 @@ const getExamStatusClass = (exam) => {
 function List({
   patients = [],
   showActions = true,
+  showCheckbox = false,
+  showEmailStatus = false,
+  checkedPatients,
+  onCheckPatient,
   onSelectPatient,
   onSelectExam,
   onClearExam,
@@ -298,6 +303,21 @@ function List({
             }}
           >
             <div className="card-body patient-card-body">
+              {showEmailStatus && (
+                <EmailStatusIcon status={patient.email_status} className="position-absolute top-0 end-0 m-3" showTooltip />
+              )}
+              {showCheckbox && (
+                <input
+                  type="checkbox"
+                  className="form-check-input patient-card-checkbox"
+                  aria-label={`Seleccionar a ${patient.name}`}
+                  value={patientId}
+                  checked={checkedPatients?.has(patient)}
+                  onChange={(event) => onCheckPatient?.(patient, event.target.checked)}
+                  onClick={(event) => event.stopPropagation()}
+                  onKeyDown={(event) => event.stopPropagation()}
+                />
+              )}
               <span
                 className={`patient-avatar-wrap${isCanceled ? ' patient-avatar-canceled' : ''}`}
                 title={isCanceled ? 'Paciente anulado' : undefined}

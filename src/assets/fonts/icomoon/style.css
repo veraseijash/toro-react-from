@@ -24,6 +24,9 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+.ico-Registra:before {
+  content: "\ecf9";
+}
 .ico-dolllar-plus:before {
   content: "\ecf8";
 }
@@ -3758,6 +3761,9 @@
 }
 .ico-paperclip:before {
   content: "\e9ab";
+}
+.ico-enviomail:before {
+  content: "\ecfa";
 }
 .ico-drag-horizontal:before {
   content: "\ecf2";

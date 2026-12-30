@@ -29,6 +29,7 @@ export default function Approve() {
   const { session } = useAuth();
   const user = session?.user;
   const [approving, setApproving] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
   const [selectedDate, setSelectedDate] = useState(() => {
     const today = new Date();
     return [
@@ -68,8 +69,31 @@ export default function Approve() {
   };
 
   const hasSignature = Boolean(String(user?.passwordSignature ?? '').trim());
-  const canApprove = user?.id != null
-    && Number(patient?.canceled) !== 1 && pendingIds.length > 0 && !approving;
+  const singleExam = selectedExamId != null && exams.length === 1;
+  const canChangeApproval = user?.id != null && Number(patient?.canceled) !== 1
+    && !approving && !rejecting;
+  const canApprove = canChangeApproval && pendingIds.length > 0;
+  const showReject = hasSignature && singleExam;
+  const canReject = canChangeApproval && showReject && Number(exams[0].approved_id) > 0;
+
+  const handleReject = async () => {
+    if (!canReject) return;
+    setRejecting(true);
+    try {
+      const response = await updateExam(selectedExamId, { approved_id: 0 });
+      if (response?.success === false || response?.ok === false || response?.error) {
+        throw new Error('No se pudo quitar la aprobación.');
+      }
+      updateSelectedExams((exam) => exam.id === selectedExamId
+        ? { ...exam, approved_id: 0 }
+        : exam);
+      toast.success('Examen rechazado correctamente.');
+    } catch {
+      toast.error('No se pudo rechazar el examen.');
+    } finally {
+      setRejecting(false);
+    }
+  };
 
   const handleApprove = async (approverId) => {
     if (!canApprove) return;
@@ -209,7 +233,7 @@ export default function Approve() {
                 </div>
               ))}
             </div>
-            <div className="card-footer patient-exam-card-footer">
+            <div className="card-footer patient-exam-card-footer d-flex justify-content-end gap-2">
               {hasSignature || approving ? (
                 <button type="button" className="btn btn-warning" disabled={!canApprove} onClick={() => handleApprove(user.id)}>
                   {approving ? 'APROBANDO…' : 'APROBAR'}
@@ -220,6 +244,11 @@ export default function Approve() {
                   disabled={!canApprove}
                   onVerified={handleApprove}
                 />
+              )}
+              {showReject && (
+                <button type="button" className="btn btn-danger" disabled={!canReject} onClick={handleReject}>
+                  {rejecting ? 'RECHAZANDO…' : 'RECHAZAR'}
+                </button>
               )}
             </div>
           </article>

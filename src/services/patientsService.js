@@ -32,6 +32,16 @@ export const getPatientsDateResult = async (admission) => {
   return response.data;
 };
 
+export const getPatientResultsDatesApproved = async (admission) => {
+  const response = await api.get(`/patients/approved/${admission}/`);
+  return response.data;
+};
+
+export const enviarCorreo = async (id) => {
+  const response = await api.get(`/patients/mailer/${id}/`);
+  return response.data;
+};
+
 export const updateExam = async (id, data) => {
   const response = await api.patch(`/exams/${id}/`, data);
   return response.data;
@@ -44,6 +54,11 @@ export const getPatientIdValidatedResult = async (id) => {
 
 export const updatePatient = async (id, modify) => {
   const response = await api.patch(`/patients/${id}/`, modify);
+  return response.data;
+}
+
+export const getPatientsSpecial = async (query) => {
+  const response = await api.post('/patients/speciallist/', query);
   return response.data;
 }
 

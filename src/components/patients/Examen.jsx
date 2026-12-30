@@ -466,6 +466,7 @@ function Examen({ examId, processedId: selectedProcessedId, onRegistered, result
     const data = {
       result: '',
       processed_id: 0,
+      approved_id: 0,
       size: 0,
     };
 

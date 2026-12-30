@@ -9,6 +9,7 @@ import About from './pages/About';
 import Admission from './pages/Admission';
 import Worksheet from './pages/Worksheet';
 import Approve from './pages/Approve';
+import SendEmail from './pages/SendEmail';
 import History from './pages/History';
 import CashClosing from './pages/CashClosing';
 import FluirConsultation from './pages/FluirConsultation';
@@ -24,6 +25,7 @@ import ListGerms from './pages/ListGerms';
 import ListParasiticforms from './pages/ListParasiticforms';
 import GroupWorksheet from './pages/GroupWorksheet';
 import SpecialTests from './pages/SpecialTests';
+import RoutineSpecialTests from './pages/routine/SpecialTests';
 import PaymentMethods from './pages/PaymentMethods';
 import RegisteredUsers from './pages/RegisteredUsers';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -50,6 +52,9 @@ function App() {
             </Route>
             <Route element={<PermissionRoute permission="routine-approve" />}>
               <Route path="/routine/approve" element={<Approve />} />
+            </Route>
+            <Route element={<PermissionRoute permission="send-email" />}>
+              <Route path="/routine/sendemail" element={<SendEmail />} />
             </Route>
             <Route element={<PermissionRoute permission="flow-cash" />}>
               <Route path="/flow/cash" element={<CashClosing />} />
@@ -78,6 +83,7 @@ function App() {
               <Route path="/configuracion/parasiticforms" element={<ListParasiticforms />} />
             </Route>
             <Route element={<PermissionRoute permission="special-tests" />}>
+              <Route path="/routine/special-tests" element={<RoutineSpecialTests />} />
               <Route path="/configuracion/special-tests" element={<SpecialTests />} />
             </Route>
             <Route element={<PermissionRoute permission="payment-methods" />}>
